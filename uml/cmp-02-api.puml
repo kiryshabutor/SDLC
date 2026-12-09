@@ -1,0 +1,46 @@
+@startuml cmp-02-api
+' CMP-02 API-сервер: внутренняя структура, интерфейсы, порты
+' Сборка частей: cmd/api/main.go; интерфейсы: CD-02a, CD-02b
+!include _style.iuml
+!include _static.iuml
+mainframe **component** CMP-02 API-сервер: внутренняя структура
+skinparam linetype polyline
+skinparam nodesep 25
+skinparam ranksep 45
+
+() " " as REST
+component "        «component»\n        **API-сервер**" as API {
+  portin " " as Phttp
+  component "**:httpapi::Server**" as Server
+  () " " as WS
+  () " " as AS
+  component "**:app::Wishlist**" as Wishlist
+  component "**:app::Accounts**" as Accounts
+  () " " as GS
+  () " " as WSt
+  () " " as ASt
+  component "**:steam::Source**" as Steam
+  component "**:postgres::Store**" as Store
+  portout " " as Psteam
+  portout " " as Psql
+}
+() " " as SteamI
+() " " as SQL
+
+REST -down- Phttp : REST
+Phttp -down- Server
+Server -down-( WS
+Server -down-( AS
+WS -down- Wishlist : Wishlist\nService
+AS -down- Accounts :   Account\n  Service
+Wishlist -down-( GS
+Wishlist -down-( WSt
+Accounts -down-( ASt
+GS -down- Steam :   Game\n  Search
+WSt -down- Store : Wishlist\nStore
+ASt -down- Store : Account\nStore
+Steam -down- Psteam
+Store -down- Psql
+Psteam -down-( SteamI : Store API
+Psql -down-( SQL : SQL
+@enduml

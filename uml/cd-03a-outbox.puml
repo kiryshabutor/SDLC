@@ -1,0 +1,63 @@
+@startuml cd-03a-outbox
+' CD-03a Доставка сообщений через outbox: сценарий, канал, хранилище
+' Код: internal/app/outbox.go, internal/mail, internal/domain/message.go
+' Параметр ctx: context.Context опущен (ADR-0011)
+!include _style.iuml
+!include _static.iuml
+mainframe **class** CD-03a Доставка: outbox и канал email
+hide empty members
+skinparam nodesep 40
+skinparam ranksep 55
+
+class "postgres::Store" as Store {
+  - pool: Pool
+}
+
+class OutboxStore <<interface>> {
+  + ClaimOutbox(ch, now, limit, lease): OutboxItem [*]
+  + MarkSent(id: int64, now: Time)
+  + MarkAttempt(id, attempts, next, failed, err)
+}
+
+class "app::Outbox" as Outbox {
+  + RunOnce(): int
+  + Run()
+}
+
+class Message {
+  + Channel: string
+  + Recipient: string
+  + Subject: string
+  + Body: string
+}
+
+class OutboxItem {
+  + ID: int64
+  + Attempts: int
+}
+
+class Notifier <<interface>> {
+  + Channel(): string
+  + Send(msg: Message)
+}
+
+class "mail::SMTP" as SMTP {
+  - build(msg: Message): byte [*]
+}
+
+class "mail::Config" as Config {
+  + Host: string
+  + Port: int
+  + TLS: string
+  + Validate()
+}
+
+Store .down.|> OutboxStore
+Outbox -up-> "1" OutboxStore : Store
+Outbox --> "1" Notifier : Notifier
+SMTP .up.|> Notifier
+SMTP *-right- "Cfg\n1" Config
+Outbox ..> OutboxItem : <<use>>
+Outbox -[hidden]right- Message
+Message <|-- OutboxItem
+@enduml

@@ -1,0 +1,41 @@
+@startuml cd-02b-sources
+' CD-02b Источники данных: интерфейсы source и две реализации
+' Код: internal/source, source/steam, source/mock
+' Параметр ctx: context.Context опущен (ADR-0011)
+!include _style.iuml
+!include _static.iuml
+mainframe **class** CD-02b Источники данных: интерфейсы
+hide empty members
+skinparam nodesep 40
+skinparam ranksep 60
+
+class "app::Wishlist" as Wishlist {
+  - now(): Time
+}
+
+class GameSearch <<interface>> {
+  + Search(region, query, limit): GameHit [*]
+  + Details(region, app): (Game, Price)
+}
+
+class "steam::Source" as Steam {
+  - backoff: Duration
+  - do(fn: func(): error)
+}
+
+class "mock::Source" as Mock {
+  - games: Game [*]
+  - prices: Price [*]
+  + SetPrice(region, app, p)
+}
+
+class PriceSource <<interface>> {
+  + Prices(region, apps: AppID [*]): Price [*]
+}
+
+Wishlist --> "1" GameSearch : Search
+Steam .up.|> GameSearch
+Mock .up.|> GameSearch
+Steam ..|> PriceSource
+Mock ..|> PriceSource
+@enduml

@@ -1,0 +1,35 @@
+@startuml dep-02a-devices
+' DEP-02a Устройства и каналы связи: браузер, сервер, внешние системы
+' Источник: ADR-0008, DV-014; содержимое сервера: DEP-02b
+!include _style.iuml
+!include _static.iuml
+mainframe **deployment** DEP-02a Устройства и каналы связи
+skinparam linetype polyline
+skinparam nodesep 40
+skinparam ranksep 70
+
+node PC [
+  <<device>>
+  <b>Компьютер пользователя</b>
+  ----
+  <<executionEnvironment>>
+  Браузер
+]
+
+node Host [
+  <<device>>
+  <b>Сервер Ubuntu 24.04</b>
+  ----
+  <<executionEnvironment>>
+  Docker Engine (DEP-02b)
+]
+
+node "«device»\n**Steam**" as Steam
+node "«device»\n**SMTP-сервер**" as Smtp
+node "«device»\n**Telegram**" as Tg
+
+PC -down- Host : HTTPS :443
+Host -down- Steam : HTTPS
+Host -down- Smtp : SMTP :587
+Host -down- Tg : HTTPS
+@enduml

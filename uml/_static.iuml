@@ -1,0 +1,21 @@
+' Дополнение стиля для статической модели (ЛР6, ADR-0011): оформление
+' как в примерах задания ЛР6 (uml-diagrams.org): прямые углы, имена
+' классификаторов жирным, стереотипы обычным шрифтом, порты белые.
+skinparam roundCorner 0
+skinparam ClassFontStyle bold
+skinparam ClassStereotypeFontStyle plain
+skinparam StereotypeFontStyle plain
+skinparam ComponentFontStyle plain
+skinparam RectangleFontStyle plain
+skinparam FolderFontStyle plain
+skinparam ArtifactFontStyle plain
+skinparam NodeFontStyle plain
+skinparam PackageFontStyle plain
+skinparam defaultTextAlignment center
+<style>
+port {
+  BackgroundColor white
+}
+</style>
+skinparam PackageBorderThickness 1
+skinparam FolderBorderThickness 1

@@ -1,0 +1,112 @@
+@startuml 1-class
+' ЛР6: статическая модель классов одной диаграммой (части: CD-01, CD-02a–c, CD-03a–b).
+' Для отчёта упрощена по образцу: ряды «обработчик → сценарий → интерфейс хранилища»
+' и доменная модель справа; бот Telegram, заглушка, клиент Steam, ошибки, настройки,
+' сообщения очереди и второстепенные методы показаны только в частях CD-NN.
+' Параметр ctx: context.Context опущен (ADR-0011).
+!include ../_style.iuml
+!include ../_static.iuml
+!include _ex.iuml
+' Рамка диаграммы не рисуется, как в примере задания.
+hide empty members
+skinparam nodesep 55
+skinparam ranksep 70
+
+class "httpapi::Server" as Server {
+  ​+ Handler(): Handler
+}
+class "app::WishlistService" as WishlistService <<interface>> {
+  ​+ Find(uid: int64, query: string): GameHit [*]
+  ​+ Add(uid: int64, ref: string): WishlistItem
+  ​+ List(uid: int64, q: WishlistQuery): WishlistItem [*]
+  ​+ Remove(uid: int64, app: AppID)
+}
+class "app::Wishlist" as Wishlist {
+  ​+ Now: func(): Time
+}
+class "app::WishlistStore" as WishlistStore <<interface>> {
+  ​+ UserRegion(uid: int64): Region
+  ​+ WishlistStatus(uid, app): (bool, int)
+  ​+ AddToWishlist(uid, region, g, p, now): WishlistItem
+}
+class "source::GameSearch" as GameSearch <<interface>> {
+  ​+ Search(region, query, limit): GameHit [*]
+  ​+ Details(region, app): (Game, Price)
+}
+class "steam::Source" as Steam {
+  ​- backoff: Duration
+  ​+ «create» New(client, limiter): Source
+  ​- wrap(err: error): error
+}
+class "postgres::Store" as Store {
+  ​- pool: Pool
+  ​+ «create» Open(url: string, maxConns: int32): Store
+  ​+ Close()
+}
+class "app::Outbox" as Outbox {
+  ​+ RunOnce(): int
+  ​+ Run()
+}
+class "app::OutboxStore" as OutboxStore <<interface>> {
+  ​+ ClaimOutbox(ch, now, limit, lease): OutboxItem [*]
+  ​+ MarkSent(id: int64, now: Time)
+}
+class "app::Notifier" as Notifier <<interface>> {
+  ​+ Channel(): string
+  ​+ Send(msg: Message)
+}
+class "mail::SMTP" as SMTP {
+  ​- build(msg: Message): byte [*]
+}
+
+class "domain::Game" as Game {
+  ​+ AppID: AppID
+  ​+ Name: string
+  ​+ CoverURL: string
+}
+class "domain::WishlistItem" as WishlistItem {
+  ​+ Region: Region
+  ​+ HistLow: int [0..1]
+  ​+ CheckedAt: Time [0..1]
+  ​+ AddedAt: Time
+}
+class "domain::Price" as Price {
+  ​+ Final: int
+  ​+ Initial: int
+  ​+ DiscountPct: int
+  ​+ Currency: string
+  ​+ Changed(prev: Price): bool
+}
+class "domain::ItemCondition" as ItemCondition {
+  ​+ Value: int
+  ​+ Met(p: Price, histLow): bool
+}
+enum "domain::Condition" as Condition <<enumeration>> {
+  any
+  min_pct
+  below
+  hist_low
+}
+
+' Агрегация: один postgres.Store создаётся в main.go и передаётся нескольким сценариям.
+' API: обработчик → сценарий → хранилище
+Server --> WishlistService : + Wishlist
+WishlistService <|.. Wishlist
+Wishlist o-- WishlistStore : + Store
+Wishlist --> GameSearch : + Search
+GameSearch <|.. Steam
+WishlistStore <|.. Store
+OutboxStore <|.. Store
+
+' Доставка
+Outbox o-- OutboxStore : + Store
+Outbox --> Notifier : + Notifier
+Notifier <|.. SMTP
+
+' Домен
+Game <|-- WishlistItem
+WishlistItem --> "0..1" Price : + Price
+WishlistItem *-- ItemCondition : + Condition
+ItemCondition ..> Price : <<use>>
+ItemCondition --> Condition : + Type
+@enduml
