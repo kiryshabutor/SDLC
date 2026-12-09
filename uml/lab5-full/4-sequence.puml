@@ -1,0 +1,67 @@
+@startuml 4-sequence
+' ЛР5: добавление игры в вишлист (UC-05) одной диаграммой (части: SD-01a, SD-01b).
+!pragma teoz true
+!include ../_style.iuml
+mainframe **sd** Добавление игры в вишлист
+hide footbox
+
+actor "Пользователь" as U
+participant ":httpapi" as H
+participant ":Wishlist" as W
+participant ":domain" as D
+participant ":steam" as S
+boundary "Steam API" as ST
+participant ":Store" as DB
+
+U -> H : POST /wishlist (ref)
+activate H
+H -> W : Add(ref)
+activate W
+W -> D : ParseAppRef()
+activate D
+D -->> W : appid
+deactivate D
+alt не распознан
+  W -->> H : ошибка
+  H -->> U : 400
+else распознан
+  W -> DB : WishlistStatus()
+  activate DB
+  DB -->> W : exists, count
+  deactivate DB
+  alt уже в вишлисте
+    W -->> H : ошибка
+    H -->> U : 409
+  else в вишлисте 500 игр
+    W -->> H : ошибка
+    H -->> U : 422
+  else новая игра
+    W -> DB : UserRegion()
+    activate DB
+    DB -->> W : region
+    deactivate DB
+    W -> S : Details()
+    activate S
+    S -> ST : GET appdetails
+    activate ST
+    ST -->> S : JSON
+    deactivate ST
+    alt игра не найдена
+      S -->> W : ErrGameNotFound
+      W -->> H : ошибка
+      H -->> U : 404
+    else найдена
+      S -->> W : game, price
+      deactivate S
+      W -> DB : AddToWishlist()
+      activate DB
+      DB -->> W : item
+      deactivate DB
+      W -->> H : item
+      H -->> U : 201, item
+    end
+  end
+end
+deactivate W
+deactivate H
+@enduml

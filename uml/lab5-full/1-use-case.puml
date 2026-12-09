@@ -1,0 +1,48 @@
+@startuml 1-use-case
+' ЛР5: основные прецеденты R1 одной диаграммой.
+' Полная модель (17 прецедентов): uc-1…uc-7 и docs/use-case-model.md.
+!include ../_style.iuml
+mainframe **uc** Модель прецедентов системы отслеживания скидок
+left to right direction
+skinparam linetype polyline
+skinparam nodesep 30
+skinparam ranksep 80
+
+actor "Пользователь" as User
+actor "Время" as Time <<таймер>>
+actor "Гость" as Guest
+
+rectangle "Система" {
+  usecase "UC-04 Найти игру" as UC04
+  usecase "UC-05 Добавить игру\nв вишлист" as UC05
+  usecase "UC-08 Просмотреть вишлист" as UC08
+  usecase "UC-07 Задать условие\nуведомления" as UC07
+  usecase "UC-11 Привязать Telegram" as UC11
+  usecase "UC-12 Выполнить\nцикл опроса" as UC12
+  usecase "UC-13 Уведомить о скидке" as UC13
+  usecase "UC-01 Зарегистрироваться" as UC01
+  usecase "UC-02 Войти" as UC02
+}
+
+actor "Steam" as Steam <<система>>
+actor "Telegram" as TG <<система>>
+actor "Почтовый\nсервер" as Mail <<система>>
+
+User --> UC04
+User --> UC08
+User --> UC11
+Guest --> UC01
+Guest --> UC02
+Time --> UC12
+
+UC04 <.. UC05 : <<extend>>
+UC08 <.. UC07 : <<extend>>
+UC12 ..> UC13 : <<include>>
+
+UC05 --> Steam
+UC12 --> Steam
+UC11 --> TG
+UC13 --> TG
+UC13 --> Mail
+UC01 --> Mail
+@enduml
