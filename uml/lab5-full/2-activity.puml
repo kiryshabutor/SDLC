@@ -1,0 +1,36 @@
+@startuml 2-activity
+' ЛР5: добавление игры в вишлист (UC-05) одной диаграммой (части: AD-02a, AD-02b).
+!include ../_style.iuml
+mainframe **activity** Добавление игры в вишлист
+
+start
+:Ввести ссылку на игру или appid;
+:Разобрать ввод (ParseAppRef);
+if () then ([не распознан])
+  :Ответ 400;
+  stop
+elseif () then ([уже в вишлисте])
+  :Ответ 409;
+  stop
+elseif () then ([в вишлисте 500 игр])
+  :Ответ 422;
+  stop
+else ([иначе])
+endif
+:Запросить appdetails в Steam;
+if () then ([ошибка Steam])
+  :Ответ 503;
+  stop
+elseif () then ([игра не найдена])
+  :Ответ 404;
+  stop
+else ([найдена])
+endif
+:Транзакция: игра, цена,\nистория, элемент вишлиста;
+if () then ([регион US или PL])
+  :Поставить задание ITAD (UC-17);
+else ([иначе])
+endif
+:Ответ 201, игра в вишлисте;
+stop
+@enduml
