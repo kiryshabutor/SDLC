@@ -1,0 +1,13 @@
+' Оформление сводных диаграмм ЛР6 по примерам задания (uml-diagrams.org):
+' шрифт Arial, тонкие чёрные линии, белый фон всех блоков.
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam ClassFontSize 14
+skinparam ClassAttributeFontSize 14
+skinparam ClassStereotypeFontSize 14
+skinparam ArrowFontSize 14
+skinparam StereotypeFontSize 14
+skinparam linetype ortho
+skinparam ClassBorderThickness 1
+skinparam ArrowThickness 1
+skinparam padding 2

@@ -1,0 +1,66 @@
+@startuml cd-01-domain
+' CD-01 Доменная модель: игра, цена, элемент вишлиста (internal/domain)
+' Связи: ADR-0011; сущности БД: DV-004
+!include _style.iuml
+!include _static.iuml
+mainframe **class** CD-01 Доменная модель: вишлист
+hide empty members
+skinparam nodesep 24
+skinparam ranksep 60
+
+class Game {
+  + AppID: AppID
+  + Name: string
+  + CoverURL: string
+}
+
+class WishlistItem {
+  + HistLow: int [0..1]
+  + AtHistLow: bool
+  + CheckedAt: Time [0..1]
+  + AddedAt: Time
+}
+
+class Price {
+  + Final: int
+  + Initial: int
+  + DiscountPct: int
+  + Currency: string
+  + Changed(prev: Price): bool
+}
+
+class ItemCondition {
+  + Value: int
+  + Met(p: Price, histLow): bool
+}
+
+enum Availability <<enumeration>> {
+  available
+  unavailable
+  free
+  unreleased
+}
+
+enum Region <<enumeration>> {
+  BY
+  RU
+  KZ
+  US
+  PL
+}
+
+enum Condition <<enumeration>> {
+  any
+  min_pct
+  below
+  hist_low
+}
+
+Game <|-- WishlistItem
+WishlistItem -up-> "1" Region : region
+WishlistItem ---> "0..1" Price : price
+WishlistItem *-- "1" ItemCondition : condition
+ItemCondition ..> Price : <<use>>
+Price --> "1" Availability : availability
+ItemCondition --> "1" Condition : type
+@enduml

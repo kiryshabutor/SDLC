@@ -1,0 +1,37 @@
+@startuml cmp-03-worker
+' CMP-03 Фоновый обработчик: внутренняя структура, интерфейсы пакетов, порты
+' Сборка частей: cmd/worker/main.go; интерфейсы: CD-03a, CD-03b
+!include _style.iuml
+!include _static.iuml
+mainframe **component** CMP-03 Обработчик: внутренняя структура
+skinparam linetype polyline
+skinparam nodesep 6
+skinparam ranksep 45
+
+component "«component» **Фоновый обработчик**" as W {
+  component "**:app::Outbox**" as Outbox
+  component "**:telegram::Bot**" as Bot
+  () " " as N
+  () " " as OS
+  () " " as TS
+  () " " as TA
+  component "**:mail::SMTP**" as SMTP
+  component "**:postgres::**\n**Store**" as Store
+  component "**:tg::Client**" as Client
+}
+() " " as SmtpI
+() " " as SQL
+() " " as BotI
+
+Outbox -down-( N
+Outbox -down-( OS
+Bot -down-( TS
+Bot -down-( TA
+N -down- SMTP : Notifier
+OS -down- Store : Outbox\nStore
+TS -down- Store : telegram::\nStore
+TA -down- Client : telegram::\nAPI
+SMTP ---( SmtpI : SMTP
+Store ---( SQL : SQL
+Client ---( BotI : Bot API
+@enduml

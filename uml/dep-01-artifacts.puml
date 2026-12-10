@@ -1,0 +1,36 @@
+@startuml dep-01-artifacts
+' DEP-01 Артефакты сборки: образы Docker, их содержимое и манифестация компонентов
+' Сборка: Dockerfile, web/Dockerfile; компоненты: CMP-01
+!include _style.iuml
+!include _static.iuml
+mainframe **deployment** DEP-01 Артефакты и манифестация
+skinparam linetype polyline
+skinparam nodesep 30
+skinparam ranksep 50
+
+rectangle "«artifact»\n**steam-deal-hunter**" as Img {
+  folder "«folder» **/usr/local/bin**" as Bin {
+    rectangle "«executable»\n**api**" as ApiBin
+    rectangle "«executable»\n**worker**" as WorkerBin
+  }
+}
+
+rectangle "«artifact»\n**steam-deal-hunter-web**" as Web {
+  rectangle "«executable»\n**caddy**" as CaddyBin
+  folder "«folder» **/srv**" as Srv {
+    rectangle "«file»\n**index.html**" as Index
+  }
+}
+
+component "«component»\n**API-сервер**" as API
+component "«component»\n**Обработчик**" as Worker
+component "«component»\n**Caddy**" as Caddy
+component "«component»\n**Веб-клиент**" as SPA
+
+ApiBin ..> API : <<manifest>>
+WorkerBin ..> Worker : <<manifest>>
+CaddyBin ..> Caddy : <<manifest>>
+Srv ..> SPA : <<manifest>>
+Caddy -[hidden]down- ApiBin
+SPA -[hidden]down- WorkerBin
+@enduml

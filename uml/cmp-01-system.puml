@@ -1,0 +1,43 @@
+@startuml cmp-01-system
+' CMP-01 Компоненты системы: подсистема R1, внутренняя структура, внешние системы
+' Процессы: DV-002, ADR-0001; развёртывание: DEP-02
+!include _style.iuml
+!include _static.iuml
+mainframe **component** CMP-01 Компоненты системы
+skinparam linetype polyline
+skinparam nodesep 14
+skinparam ranksep 40
+
+component "«component»\n**Веб-клиент**" as SPA
+() " " as HTTPS
+
+component "        «subsystem»\n        **Охотник за скидками**" as Sys {
+  component "**:Caddy**" as Caddy
+  () " " as REST
+  component "**:API-сервер**" as API
+  component "**:Обработчик**" as Worker
+  () " " as SQL
+  component "**:PostgreSQL**" as DB
+}
+
+() " " as SteamI
+() " " as SmtpI
+() " " as TgI
+component "«external»\n**Steam**" as Steam
+component "«external»\n**SMTP**" as Smtp
+component "«external»\n**Telegram**" as Tg
+
+SPA -down-( HTTPS
+HTTPS -down- Caddy : HTTPS
+Caddy -down-( REST
+REST -down- API : REST
+API -down-( SQL
+Worker -down-( SQL
+SQL -down- DB : SQL
+API ----( SteamI
+Worker ----( SmtpI
+Worker ----( TgI
+SteamI -down- Steam : Store API
+SmtpI -down- Smtp : SMTP
+TgI -down- Tg : Bot API
+@enduml

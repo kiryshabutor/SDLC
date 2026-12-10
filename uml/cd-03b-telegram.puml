@@ -1,0 +1,58 @@
+@startuml cd-03b-telegram
+' CD-03b Бот Telegram: привязка по коду, клиент Bot API
+' Код: internal/telegram/bot.go, pkg/telegram, internal/i18n
+' Параметр ctx: context.Context опущен (ADR-0011)
+!include _style.iuml
+!include _static.iuml
+mainframe **class** CD-03b Бот Telegram
+hide empty members
+skinparam nodesep 62
+skinparam ranksep 55
+
+class "telegram::Bot" as Bot {
+  + PollTimeout: int
+  + Run()
+  + Reply(m: Message): string
+  - link(chatID, code): string
+}
+
+class "telegram::API" as API <<interface>> {
+  + GetUpdates(offset, timeout): Update [*]
+  + SendMessage(chatID: int64, text: string)
+}
+
+class "telegram::Store" as TStore <<interface>> {
+  + LinkTelegram(hash, chatID, now): int64
+  + UnlinkTelegramChat(chatID): bool
+}
+
+class "i18n::Catalog" as Catalog {
+  - lang: string
+  + T(key): string
+}
+
+class "tg::Client" as Client {
+  + Token: string
+  + BaseURL: string
+}
+
+class "postgres::Store" as Store {
+  - pool: Pool
+}
+
+class "tg::Update" as Update {
+  + UpdateID: int64
+}
+
+class "tg::Message" as TMsg {
+  + Text: string
+}
+
+Bot --> "1" API : API
+Bot -up-> "1" TStore : Store
+Bot -right-> "Texts\n1" Catalog
+Client .up.|> API
+Store .down.|> TStore
+Client .right.> Update : <<use>>
+Update *-- "0..1" TMsg : Message
+@enduml

@@ -1,0 +1,48 @@
+@startuml cd-02a-wishlist-api
+' CD-02a Вишлист: обработчик REST, сценарий и хранилище (порты и адаптеры)
+' Код: internal/httpapi, internal/app/wishlist.go, internal/store/postgres
+' Параметр ctx: context.Context опущен (ADR-0011)
+!include _style.iuml
+!include _static.iuml
+mainframe **class** CD-02a Вишлист: API, сценарий, хранилище
+hide empty members
+skinparam nodesep 2
+skinparam ranksep 55
+
+class "httpapi::Server" as Server {
+  + Handler(): Handler
+}
+
+class WishlistService <<interface>> {
+  + Find(uid: int64, query: string): GameHit [*]
+  + Add(uid: int64, ref: string): WishlistItem
+  + List(uid: int64, q: WishlistQuery): WishlistItem [*]
+  + Remove(uid: int64, app: AppID)
+  + SetCondition(uid, app, typ, value): ItemCondition
+}
+
+class "app::Wishlist" as Wishlist {
+  - now(): Time
+}
+
+class WishlistStore <<interface>> {
+  + UserRegion(uid: int64): Region
+  + WishlistStatus(uid, app): (bool, int)
+  + AddToWishlist(uid, region, g, p, now): WishlistItem
+  + Wishlist(uid: int64): WishlistItem [*]
+  + RemoveFromWishlist(uid: int64, app: AppID)
+  + SetCondition(uid, app, c: ItemCondition)
+}
+
+class "postgres::Store" as Store {
+  - pool: Pool
+  {static} + Open(url: string, maxConns: int32): Store
+  + Ping()
+  + Close()
+}
+
+Server -up-> "1" WishlistService : Wishlist
+Wishlist .up.|> WishlistService
+Wishlist --> "1" WishlistStore : Store
+Store .up.|> WishlistStore
+@enduml

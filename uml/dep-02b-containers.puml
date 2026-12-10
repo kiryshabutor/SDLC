@@ -1,0 +1,55 @@
+@startuml dep-02b-containers
+' DEP-02b Контейнеры на сервере: артефакты и связи между ними
+' Источник: docker-compose.yml, ADR-0008, DV-014; см. DEP-01
+!include _style.iuml
+!include _static.iuml
+mainframe **deployment** DEP-02b Контейнеры на сервере
+skinparam linetype polyline
+skinparam nodesep 35
+skinparam ranksep 45
+
+node "«device»\n**Сервер Ubuntu 24.04**" as Host {
+  node "«executionEnvironment»\n**Docker Engine**" as Docker {
+    node Ncaddy [
+      <<container>>
+      <b>caddy</b>
+      ----
+      steam-deal-
+      hunter-web
+      Caddyfile
+    ]
+    node Napi [
+      <<container>>
+      <b>api</b>
+      ----
+      steam-deal-
+      hunter
+    ]
+    node Nworker [
+      <<container>>
+      <b>worker</b>
+      ----
+      steam-deal-
+      hunter
+    ]
+    node Ndb [
+      <<container>>
+      <b>db</b>
+      ----
+      postgres:
+      16-alpine
+    ]
+    node Nbackup [
+      <<container>>
+      <b>backup</b>
+      ----
+      backup.sh
+    ]
+  }
+}
+
+Ncaddy -down- Napi : HTTP\n:8080
+Napi -down- Ndb : TCP\n:5432
+Nworker -down- Ndb : TCP\n:5432
+Ndb -right- Nbackup : TCP\n:5432
+@enduml

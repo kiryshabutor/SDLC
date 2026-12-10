@@ -1,0 +1,60 @@
+@startuml cd-02c-steam
+' CD-02c Адаптер Steam: клиент Store API, ограничение запросов, ошибки
+' Код: internal/source/steam, pkg/steamstore, internal/platform
+' Параметр ctx: context.Context опущен (ADR-0011)
+!include _style.iuml
+!include _static.iuml
+mainframe **class** CD-02c Адаптер Steam
+hide empty members
+skinparam nodesep 16
+skinparam ranksep 60
+
+class "steam::Source" as Steam {
+  - backoff: Duration
+  {static} + New(client, limiter): Source
+  - wrap(err: error): error
+}
+
+class "platform::Window" as Window {
+  - limit: int
+  + Allow(): bool
+  + Pause(d)
+}
+
+class "steamstore::Client" as Client {
+  + BaseURL: string
+  + Language: string
+  + AppDetails(cc, ids): App [*]
+  + Search(cc, term): SearchItem [*]
+}
+
+class "steamstore::App" as App {
+  + AppID: int
+  + Name: string
+  + IsFree: bool
+}
+
+class "steamstore::Price" as SPrice {
+  + Initial: int
+  + Final: int
+  + Currency: string
+}
+
+class "steamstore::StatusError" as StatusError {
+  + Code: int
+  + RetryAfter: Duration
+  + Temporary(): bool
+}
+
+class "platform::Retryable" as Retryable <<interface>> {
+  + Temporary(): bool
+}
+
+Steam --> "1" Client : client
+Steam --> "1" Window : limiter
+Window -[hidden]down- App
+Client ..> App : <<create>>
+App *-- "0..1" SPrice : Price
+Client ..> StatusError : <<create>>
+StatusError ..|> Retryable
+@enduml
